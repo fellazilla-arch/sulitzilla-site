@@ -1,7 +1,7 @@
 # Deploy sulitzilla.com on grist-server (same Droplet as Grist)
 
 Use this when you want to run the site on the same Droplet as Grist (grist-server).  
-**grist-server IP:** 139.59.231.34
+**grist-server IP:** 209.97.171.16
 
 ---
 
@@ -10,7 +10,7 @@ Use this when you want to run the site on the same Droplet as Grist (grist-serve
 From your Mac:
 
 ```bash
-ssh root@139.59.231.34
+ssh root@209.97.171.16
 ```
 
 (Or use the user/key you normally use for this Droplet.)
@@ -145,8 +145,8 @@ Follow the prompts. Certbot will adjust the nginx config for HTTPS.
 
 At your domain registrar (where you manage sulitzilla.com):
 
-- Add an **A record**: name `@` (or `sulitzilla.com`), value **139.59.231.34**.
-- Optionally add **www**: name `www`, value **139.59.231.34** (or a CNAME to `sulitzilla.com` if your provider does that).
+- Add an **A record**: name `@` (or `sulitzilla.com`), value **209.97.171.16**.
+- Optionally add **www**: name `www`, value **209.97.171.16** (or a CNAME to `sulitzilla.com` if your provider does that).
 
 Wait a few minutes for DNS to propagate, then open **https://sulitzilla.com** and **https://sulitzilla.com/prices**.
 

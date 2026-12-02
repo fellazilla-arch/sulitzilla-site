@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-DEPLOY_HOST="${DEPLOY_HOST:-139.59.231.34}"
+DEPLOY_HOST="${DEPLOY_HOST:-209.97.171.16}"
 DEPLOY_USER="${DEPLOY_USER:-root}"
 DEPLOY_KEY="${DEPLOY_KEY:-$HOME/.ssh/performance_sulitzilla_deploy}"
 REMOTE_DIR="/var/www/grist-monitor"

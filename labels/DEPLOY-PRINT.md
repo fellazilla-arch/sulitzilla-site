@@ -9,7 +9,7 @@ Staff URL: **https://grist.sulitzilla.com/print/**
 SSH to the Droplet and edit the Grist site config (path may vary):
 
 ```bash
-ssh root@139.59.231.34
+ssh root@209.97.171.16
 # find the grist vhost, e.g.:
 grep -R "grist.sulitzilla.com" /etc/nginx/sites-enabled /etc/nginx/conf.d 2>/dev/null
 ```

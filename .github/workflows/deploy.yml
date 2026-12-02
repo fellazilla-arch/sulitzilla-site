@@ -12,14 +12,14 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Add server to known_hosts
-        run: mkdir -p ~/.ssh && ssh-keyscan -H 139.59.231.34 >> ~/.ssh/known_hosts
+        run: mkdir -p ~/.ssh && ssh-keyscan -H 209.97.171.16 >> ~/.ssh/known_hosts
       - name: Deploy via SSH
         uses: appleboy/ssh-action@v1.0.3
         env:
           GRIST_SYNC_SECRET: ${{ secrets.GRIST_SYNC_SECRET }}
           FAZZIO_ADMIN_KEY: ${{ secrets.FAZZIO_ADMIN_KEY }}
         with:
-          host: 139.59.231.34
+          host: 209.97.171.16
           username: root
           key: ${{ secrets.DEPLOY_SSH_KEY }}
           envs: GRIST_SYNC_SECRET,FAZZIO_ADMIN_KEY
