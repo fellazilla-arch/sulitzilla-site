@@ -481,6 +481,13 @@ app.use('/fazzio', function (req, res, next) {
   next();
 });
 
+// Staff PayMongo payment link creator (/pay-link/), locked behind PAY_LINK_PASSCODE.
+app.use('/api/pay-link', require('./pay-link').createRouter());
+app.use('/pay-link', function (req, res, next) {
+  res.setHeader('X-Robots-Tag', 'noindex, nofollow');
+  next();
+});
+
 // Installment prices now live on the main price list; old shared links still point here.
 app.use('/installment', function (req, res) {
   res.redirect(301, '/');

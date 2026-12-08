@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow">
+  <title>SulitZilla · Create Payment Link</title>
+  <meta name="theme-color" content="#0f172a">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/pay-link/pay-link.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="wrap topbar-inner">
+      <div class="brand">
+        <span class="brand-badge" aria-hidden="true">S</span>
+        <div>
+          <div class="brand-name">SulitZilla</div>
+          <div class="brand-sub">Staff Payment Link Creator</div>
+        </div>
+      </div>
+      <button type="button" class="btn btn-ghost" id="lockBtn" hidden>Lock</button>
+    </div>
+  </header>
+
+  <main class="wrap main">
+    <!-- Unlock screen -->
+    <section class="card gate-card" id="gateView">
+      <h1>Staff access</h1>
+      <p class="muted">Enter the staff passcode to create PayMongo payment links for customers.</p>
+      <form id="gateForm" class="stack" autocomplete="off">
+        <label class="field">
+          <span>Passcode</span>
+          <input id="passcodeInput" type="password" inputmode="text" placeholder="Enter staff passcode" required autocomplete="current-password">
+        </label>
+        <label class="check-row">
+          <input id="rememberCheck" type="checkbox" checked>
+          <span>Stay unlocked on this browser</span>
+        </label>
+        <p class="error-msg" id="gateError" hidden></p>
+        <button type="submit" class="btn btn-primary btn-lg" id="unlockBtn">Unlock</button>
+      </form>
+    </section>
+
+    <!-- App screen -->
+    <div id="appView" hidden>
+      <!-- Just-created link result -->
+      <section class="card result-card" id="resultCard" hidden>
+        <div class="result-head">
+          <div>
+            <span class="pill pill-paid">Link ready</span>
+            <h2 id="resAmount">₱0.00</h2>
+            <p class="muted" id="resMeta"></p>
+          </div>
+          <span class="ref-code" id="resRef"></span>
+        </div>
+        <div class="link-box">
+          <input type="text" id="resUrl" readonly aria-label="Payment link">
+        </div>
+        <div class="btn-row">
+          <button type="button" class="btn btn-primary" id="copyLinkBtn">Copy link</button>
+          <button type="button" class="btn btn-secondary" id="copyMsgBtn">Copy message for customer</button>
+          <a class="btn btn-secondary" id="openLinkBtn" href="#" target="_blank" rel="noopener noreferrer">Open link</a>
+        </div>
+      </section>
+
+      <!-- Create link form -->
+      <section class="card">
+        <div class="card-head">
+          <h1>Create a payment link</h1>
+          <span class="cap-note" id="capNote">Max ₱100,000 per link</span>
+        </div>
+
+        <form id="createForm" class="stack" novalidate>
+          <div class="field">
+            <span>Created by</span>
+            <div class="staff-grid" id="staffGrid" role="group" aria-label="Staff name"></div>
+            <input id="staffOtherInput" type="text" maxlength="60" placeholder="Enter your name" hidden>
+          </div>
+
+          <label class="field">
+            <span>Amount (₱)</span>
+            <div class="amount-wrap">
+              <span class="peso-prefix" aria-hidden="true">₱</span>
+              <input id="amountInput" type="text" inputmode="decimal" placeholder="0.00" required autocomplete="off">
+            </div>
+            <small class="field-hint" id="amountHint">Between ₱1 and ₱100,000</small>
+          </label>
+
+          <label class="field">
+            <span>Item / what the payment is for</span>
+            <input id="itemInput" type="text" maxlength="180" placeholder="e.g. Pixel 9 Pro 256GB Obsidian" required autocomplete="off">
+            <small class="field-hint">Shown to the customer on the PayMongo payment page.</small>
+          </label>
+
+          <label class="field">
+            <span>Customer name</span>
+            <input id="customerInput" type="text" maxlength="100" placeholder="e.g. Juan Dela Cruz" required autocomplete="off">
+          </label>
+
+          <p class="error-msg" id="createError" hidden></p>
+
+          <button type="submit" class="btn btn-primary btn-lg" id="createBtn">Create Payment Link</button>
+        </form>
+      </section>
+
+      <!-- Today's links -->
+      <section class="card">
+        <div class="card-head">
+          <div>
+            <h2>Today’s links</h2>
+            <p class="muted small" id="todaySubtitle">Links created here today (Manila time)</p>
+          </div>
+          <button type="button" class="btn btn-secondary btn-sm" id="refreshBtn">Refresh status</button>
+        </div>
+
+        <p class="error-msg" id="listError" hidden></p>
+        <div id="linksList" class="links-list"></div>
+      </section>
+    </div>
+  </main>
+
+  <script src="/pay-link/pay-link.js" defer></script>
+</body>
+</html>
