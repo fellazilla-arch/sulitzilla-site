@@ -11,6 +11,8 @@
   --danger-soft: #fef2f2;
   --paid-bg: #dcfce7;
   --paid-ink: #166534;
+  --failed-bg: #fee2e2;
+  --failed-ink: #991b1b;
   --unpaid-bg: #fef3c7;
   --unpaid-ink: #92400e;
   --archived-bg: #e2e8f0;
@@ -51,7 +53,7 @@ h2 {
 
 .wrap {
   width: 100%;
-  max-width: 620px;
+  max-width: 640px;
   margin: 0 auto;
   padding: 0 16px;
 }
@@ -130,7 +132,7 @@ h2 {
   align-items: flex-start;
   justify-content: space-between;
   gap: 12px;
-  margin-bottom: 16px;
+  margin-bottom: 14px;
   flex-wrap: wrap;
 }
 
@@ -223,32 +225,45 @@ input[type="password"]:focus {
   font-weight: 600;
 }
 
-.staff-grid {
+.staff-grid,
+.filter-bar {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
 }
 
-.staff-btn {
+.filter-bar {
+  margin-bottom: 14px;
+}
+
+.staff-btn,
+.filter-btn {
   appearance: none;
   border: 1px solid #cbd5e1;
   background: #ffffff;
   color: var(--ink);
   font: inherit;
-  font-size: 0.88rem;
+  font-size: 0.86rem;
   font-weight: 600;
-  padding: 8px 14px;
+  padding: 7px 13px;
   border-radius: 9px;
   cursor: pointer;
   transition: all 0.15s;
 }
 
-.staff-btn:hover {
+.filter-btn {
+  font-size: 0.81rem;
+  padding: 6px 11px;
+}
+
+.staff-btn:hover,
+.filter-btn:hover {
   border-color: #94a3b8;
   background: #f8fafc;
 }
 
-.staff-btn.active {
+.staff-btn.active,
+.filter-btn.active {
   background: var(--primary);
   border-color: var(--primary);
   color: #ffffff;
@@ -356,7 +371,7 @@ input[type="password"]:focus {
 }
 
 .error-msg {
-  margin: 0;
+  margin: 0 0 10px;
   padding: 10px 12px;
   border-radius: 10px;
   background: var(--danger-soft);
@@ -408,7 +423,7 @@ input[type="password"]:focus {
 .pill {
   display: inline-flex;
   align-items: center;
-  padding: 3px 9px;
+  padding: 3px 10px;
   border-radius: 999px;
   font-size: 0.75rem;
   font-weight: 700;
@@ -418,6 +433,11 @@ input[type="password"]:focus {
 .pill-paid {
   background: var(--paid-bg);
   color: var(--paid-ink);
+}
+
+.pill-failed {
+  background: var(--failed-bg);
+  color: var(--failed-ink);
 }
 
 .pill-unpaid {
@@ -453,7 +473,7 @@ input[type="password"]:focus {
   background: #ffffff;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 7px;
 }
 
 .link-item-top {
@@ -464,10 +484,28 @@ input[type="password"]:focus {
   flex-wrap: wrap;
 }
 
+.link-item-amounts {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+}
+
 .link-item-amount {
   font-family: 'Plus Jakarta Sans', sans-serif;
   font-weight: 800;
-  font-size: 1.05rem;
+  font-size: 1.06rem;
+}
+
+.link-item-fee {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: #b91c1c;
+}
+
+.link-item-net {
+  font-size: 0.8rem;
+  color: var(--muted);
 }
 
 .link-item-desc {
@@ -477,12 +515,21 @@ input[type="password"]:focus {
   word-break: break-word;
 }
 
+.link-item-fail {
+  font-size: 0.81rem;
+  color: #991b1b;
+  background: var(--danger-soft);
+  border: 1px solid #fecaca;
+  border-radius: 8px;
+  padding: 6px 9px;
+}
+
 .link-item-meta {
   font-size: 0.8rem;
   color: var(--muted);
   display: flex;
   flex-wrap: wrap;
-  gap: 6px 12px;
+  gap: 4px 12px;
 }
 
 .link-item-actions {

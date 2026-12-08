@@ -33,6 +33,7 @@
   const createBtn = document.getElementById('createBtn');
 
   const refreshBtn = document.getElementById('refreshBtn');
+  const filterBar = document.getElementById('filterBar');
   const listError = document.getElementById('listError');
   const linksList = document.getElementById('linksList');
 
@@ -43,6 +44,8 @@
   let selectedStaff = '';
   let lastCreated = null;
   let confirmingArchiveId = null;
+  let allLinks = [];
+  let activeFilter = 'all';
 
   function peso(n) {
     return '₱' + Number(n || 0).toLocaleString('en-US', {
@@ -51,13 +54,32 @@
     });
   }
 
-  function formatManilaTime(ms) {
+  function manilaYmd(ms) {
+    return new Date(ms).toLocaleDateString('en-CA', { timeZone: 'Asia/Manila' });
+  }
+
+  function formatManilaDateTime(ms) {
     if (!ms) return '';
-    return new Date(ms).toLocaleTimeString('en-US', {
+    const d = new Date(ms);
+    const time = d.toLocaleTimeString('en-US', {
       timeZone: 'Asia/Manila',
       hour: 'numeric',
       minute: '2-digit',
     });
+    if (manilaYmd(ms) === manilaYmd(Date.now())) {
+      return 'Today · ' + time;
+    }
+    const nowYear = new Date().toLocaleDateString('en-US', { timeZone: 'Asia/Manila', year: 'numeric' });
+    const itemYear = d.toLocaleDateString('en-US', { timeZone: 'Asia/Manila', year: 'numeric' });
+    const dateOpts = {
+      timeZone: 'Asia/Manila',
+      weekday: 'short',
+      month: 'short',
+      day: 'numeric',
+    };
+    if (itemYear !== nowYear) dateOpts.year = 'numeric';
+    const dayStr = d.toLocaleDateString('en-US', dateOpts);
+    return dayStr + ' · ' + time;
   }
 
   function showError(el, msg) {
@@ -237,31 +259,88 @@
     resultCard.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   }
 
-  function renderLinks(links) {
+  function renderFilters() {
+    const counts = { all: allLinks.length, paid: 0, failed: 0, unpaid: 0 };
+    allLinks.forEach((l) => {
+      if (l.status === 'paid') counts.paid += 1;
+      else if (l.status === 'failed') counts.failed += 1;
+      else if (l.status === 'unpaid') counts.unpaid += 1;
+    });
+
+    const defs = [
+      { key: 'all', label: 'All (' + counts.all + ')' },
+      { key: 'paid', label: 'Successful (' + counts.paid + ')' },
+      { key: 'failed', label: 'Failed (' + counts.failed + ')' },
+      { key: 'unpaid', label: 'Unpaid (' + counts.unpaid + ')' },
+    ];
+
+    filterBar.innerHTML = '';
+    defs.forEach((f) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'filter-btn' + (activeFilter === f.key ? ' active' : '');
+      btn.textContent = f.label;
+      btn.addEventListener('click', () => {
+        activeFilter = f.key;
+        renderFilters();
+        renderLinks();
+      });
+      filterBar.appendChild(btn);
+    });
+  }
+
+  function renderLinks() {
     linksList.innerHTML = '';
-    if (!links || !links.length) {
+    const filtered = activeFilter === 'all'
+      ? allLinks
+      : allLinks.filter((l) => l.status === activeFilter);
+
+    if (!filtered.length) {
       const empty = document.createElement('div');
       empty.className = 'empty-state';
-      empty.textContent = 'No payment links created yet today.';
+      empty.textContent = activeFilter === 'all'
+        ? 'No payment links found yet.'
+        : 'No links with this status.';
       linksList.appendChild(empty);
       return;
     }
 
-    links.forEach((link) => {
+    filtered.forEach((link) => {
       const card = document.createElement('div');
       card.className = 'link-item';
 
       const top = document.createElement('div');
       top.className = 'link-item-top';
 
+      const amounts = document.createElement('div');
+      amounts.className = 'link-item-amounts';
+
       const amt = document.createElement('span');
       amt.className = 'link-item-amount';
       amt.textContent = peso(link.amountPhp);
+      amounts.appendChild(amt);
+
+      if (link.status === 'paid' && link.feePhp != null) {
+        const fee = document.createElement('span');
+        fee.className = 'link-item-fee';
+        fee.textContent = 'Fee: −' + peso(link.feePhp);
+        amounts.appendChild(fee);
+
+        if (link.netPhp != null) {
+          const net = document.createElement('span');
+          net.className = 'link-item-net';
+          net.textContent = 'Net: ' + peso(link.netPhp);
+          amounts.appendChild(net);
+        }
+      }
 
       const badge = document.createElement('span');
       if (link.status === 'paid') {
         badge.className = 'pill pill-paid';
-        badge.textContent = 'Paid';
+        badge.textContent = 'Successful';
+      } else if (link.status === 'failed') {
+        badge.className = 'pill pill-failed';
+        badge.textContent = 'Failed';
       } else if (link.status === 'archived') {
         badge.className = 'pill pill-archived';
         badge.textContent = 'Cancelled';
@@ -270,23 +349,31 @@
         badge.textContent = 'Unpaid';
       }
 
-      top.appendChild(amt);
+      top.appendChild(amounts);
       top.appendChild(badge);
       card.appendChild(top);
 
       const desc = document.createElement('div');
       desc.className = 'link-item-desc';
-      desc.textContent = link.item + (link.customer ? ' — ' + link.customer : '');
+      const hasCustomerInDesc = link.customer && link.item.toLowerCase().includes(link.customer.toLowerCase());
+      desc.textContent = link.item + (link.customer && !hasCustomerInDesc ? ' — ' + link.customer : '');
       card.appendChild(desc);
+
+      if (link.status === 'failed' && link.failedMessage) {
+        const failBox = document.createElement('div');
+        failBox.className = 'link-item-fail';
+        failBox.textContent = (link.paymentMethod ? link.paymentMethod + ': ' : '') + link.failedMessage;
+        card.appendChild(failBox);
+      }
 
       const meta = document.createElement('div');
       meta.className = 'link-item-meta';
-      const metaItems = [
-        'By ' + link.staff,
-        formatManilaTime(link.createdAt),
-      ];
+      const metaItems = [];
+      if (link.staff) metaItems.push('By ' + link.staff);
+      if (link.createdAt) metaItems.push(formatManilaDateTime(link.createdAt));
       if (link.referenceNumber) metaItems.push('Ref ' + link.referenceNumber);
-      if (link.status === 'paid' && link.paidAt) metaItems.push('Paid ' + formatManilaTime(link.paidAt));
+      if (link.status === 'paid' && link.paymentMethod) metaItems.push(link.paymentMethod);
+      if (link.status === 'paid' && link.paidAt) metaItems.push('Paid ' + formatManilaDateTime(link.paidAt));
       metaItems.forEach((txt) => {
         const s = document.createElement('span');
         s.textContent = txt;
@@ -294,7 +381,7 @@
       });
       card.appendChild(meta);
 
-      if (link.status === 'unpaid') {
+      if (link.status === 'unpaid' || link.status === 'failed') {
         const actions = document.createElement('div');
         actions.className = 'link-item-actions';
 
@@ -341,7 +428,7 @@
           noBtn.textContent = 'Keep';
           noBtn.addEventListener('click', () => {
             confirmingArchiveId = null;
-            renderLinks(links);
+            renderLinks();
           });
           actions.appendChild(noBtn);
         } else {
@@ -351,7 +438,7 @@
           cancelBtn.textContent = 'Cancel link';
           cancelBtn.addEventListener('click', () => {
             confirmingArchiveId = link.id;
-            renderLinks(links);
+            renderLinks();
           });
           actions.appendChild(cancelBtn);
         }
@@ -371,7 +458,9 @@
     }
     try {
       const data = await api('/links');
-      renderLinks(data.links || []);
+      allLinks = data.links || [];
+      renderFilters();
+      renderLinks();
     } catch (err) {
       if (err.status === 401) {
         lockApp('Session expired. Please enter the passcode again.');

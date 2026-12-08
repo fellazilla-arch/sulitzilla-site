@@ -106,15 +106,17 @@
         </form>
       </section>
 
-      <!-- Today's links -->
+      <!-- All payment links -->
       <section class="card">
         <div class="card-head">
           <div>
-            <h2>Today’s links</h2>
-            <p class="muted small" id="todaySubtitle">Links created here today (Manila time)</p>
+            <h2>All payment links</h2>
+            <p class="muted small" id="linksSubtitle">Live payment status and PayMongo fee charged</p>
           </div>
           <button type="button" class="btn btn-secondary btn-sm" id="refreshBtn">Refresh status</button>
         </div>
+
+        <div class="filter-bar" id="filterBar" role="group" aria-label="Filter links"></div>
 
         <p class="error-msg" id="listError" hidden></p>
         <div id="linksList" class="links-list"></div>
