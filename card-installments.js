@@ -9,7 +9,7 @@
     const BANKS = [
         { name: 'BDO', fees: { 3: 2.81, 6: 5.10, 9: 10.20, 12: 10.20, 18: 17.85, 24: 17.85 } },
         { name: 'BPI', fees: { 3: 2.24, 6: 4.59, 9: 7.65, 12: 8.67, 18: 18.36, 24: 11.22 } }, // 18 vs 24 copied exactly as Lazada shows them (Dru 2026-11-23)
-        { name: 'HSBC', fees: { 3: 2.04, 6: 4.08, 12: 8.67, 24: 10.20 } },
+        { name: 'HSBC', fees: { 3: 2.04, 6: 4.08, 12: 8.67 } }, // 24 months dropped: Lazada no longer offers it (Dru 2026-12-10)
         { name: 'UnionBank', fees: { 3: 2.04, 6: 4.59, 12: 9.18, 24: 12.24, 36: 16.32 } }
     ];
     // Every bank offers 12 months, so the headline compares like with like.
