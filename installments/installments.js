@@ -229,27 +229,21 @@
       paid: '<span class="pill pill-paidoff">Paid off</span>',
       noplan: '<span class="pill pill-noplan">No plan</span>',
     }[s.status];
+    // Only these, in this order (Dru 2026-12-11): total, down payment, plan, bought, still owes, next payment, total penalty.
     var figs = [
       ['Total price', peso(c.total)],
       ['Down payment', peso(c.down)],
-      ['Paid so far', peso(s.paid)],
-      ['Still owes', peso(s.remaining), s.remaining > 0 && s.status === 'late' ? 'bad' : ''],
     ];
-    if (s.penaltiesAdded) figs.splice(3, 0, ['Penalties added', peso(s.penaltiesAdded), 'bad']);
-    if (s.status === 'recent') {
-      figs.push(['Unpaid from past due dates', peso(s.overdue)]);
-      if (s.penalty) figs.push(['Penalty by the rule', peso(s.penalty)]);
-    }
-    if (s.status === 'late') {
-      figs.push(['Overdue now', peso(s.overdue), 'bad']);
-      figs.push(['Days late', s.daysLate + ' (since ' + shortDate(s.lateSince) + ')', 'bad']);
-      if (s.penalty) figs.push(['Penalty by the rule', peso(s.penalty), 'bad']);
-    }
     if (c.months) figs.push(['Plan', c.months + ' months · ' + peso(c.monthly) + ' ' + dueDayText(c)]);
-    if (s.nextDue && s.status !== 'paid') figs.push(['Next due', shortDate(s.nextDue.date) + ' · ' + peso(s.nextDue.amount)]);
-    if (s.planEnd) figs.push(['Plan ends', shortDate(s.planEnd)]);
     if (c.boughtOn) figs.push(['Bought', shortDate(c.boughtOn)]);
-    if (c.phone) figs.push(['Contact', esc(c.phone)]);
+    figs.push(['Still owes', peso(s.remaining), s.status === 'late' ? 'bad' : '']);
+    if (s.remaining > 0) {
+      if (s.overdue > 0 && s.lateSince) figs.push(['Next payment', shortDate(s.lateSince) + ' (past due) · ' + peso(s.overdue), 'bad']);
+      else if (s.nextDue) figs.push(['Next payment', shortDate(s.nextDue.date) + ' · ' + peso(s.nextDue.amount)]);
+    }
+    // Penalties staff added; until they add any, what the ₱150-a-week rule comes to.
+    if (s.penaltiesAdded) figs.push(['Total penalty', peso(s.penaltiesAdded), 'bad']);
+    else if (s.penalty) figs.push(['Total penalty', peso(s.penalty) + ' (by the rule)', 'bad']);
 
     var hist = [];
     (c.payments || []).forEach(function (p) {
