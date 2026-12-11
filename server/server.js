@@ -488,6 +488,13 @@ app.use('/pay-link', function (req, res, next) {
   next();
 });
 
+// Staff installment tracker (/installments/), locked behind INSTALLMENTS_PASSWORD.
+app.use('/api/installments', require('./installments').createRouter());
+app.use('/installments', function (req, res, next) {
+  res.setHeader('X-Robots-Tag', 'noindex, nofollow');
+  next();
+});
+
 // Installment prices now live on the main price list; old shared links still point here.
 app.use('/installment', function (req, res) {
   res.redirect(301, '/');

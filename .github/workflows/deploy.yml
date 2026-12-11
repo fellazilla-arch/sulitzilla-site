@@ -18,11 +18,13 @@ jobs:
         env:
           GRIST_SYNC_SECRET: ${{ secrets.GRIST_SYNC_SECRET }}
           FAZZIO_ADMIN_KEY: ${{ secrets.FAZZIO_ADMIN_KEY }}
+          INSTALLMENTS_PASSWORD: ${{ secrets.INSTALLMENTS_PASSWORD }}
+          INSTALLMENTS_SEED: ${{ secrets.INSTALLMENTS_SEED }}
         with:
           host: 209.97.171.16
           username: root
           key: ${{ secrets.DEPLOY_SSH_KEY }}
-          envs: GRIST_SYNC_SECRET,FAZZIO_ADMIN_KEY
+          envs: GRIST_SYNC_SECRET,FAZZIO_ADMIN_KEY,INSTALLMENTS_PASSWORD,INSTALLMENTS_SEED
           command_timeout: 10m
           script: |
             set -e
@@ -36,5 +38,8 @@ jobs:
             # script_stop aborts on any failing line, so each secret update is one command that always succeeds.
             if [ -n "$GRIST_SYNC_SECRET" ]; then touch .env && sed -i '/^GRIST_SYNC_SECRET=/d' .env && echo "GRIST_SYNC_SECRET=${GRIST_SYNC_SECRET}" >> .env; fi
             if [ -n "$FAZZIO_ADMIN_KEY" ]; then touch .env && sed -i '/^FAZZIO_ADMIN_KEY=/d' .env && echo "FAZZIO_ADMIN_KEY=${FAZZIO_ADMIN_KEY}" >> .env; fi
+            if [ -n "$INSTALLMENTS_PASSWORD" ]; then touch .env && sed -i '/^INSTALLMENTS_PASSWORD=/d' .env && echo "INSTALLMENTS_PASSWORD=${INSTALLMENTS_PASSWORD}" >> .env; fi
+            # Starting customer list for /installments/ (the repo is public, so it comes from a secret); only used when the server has no list yet.
+            if [ -n "$INSTALLMENTS_SEED" ] && [ ! -f .data/installments/ledger.json ]; then mkdir -p .data/installments && printf '%s' "$INSTALLMENTS_SEED" | base64 -d > .data/installments/ledger.json; fi
             pm2 restart sulitzilla || pm2 start server.js --name sulitzilla
           script_stop: true
