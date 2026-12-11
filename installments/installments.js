@@ -4,9 +4,6 @@
 
   var PW_KEY = 'sulitzilla_installments_pw';
   var NAME_KEY = 'sulitzilla_installments_name';
-  var ALERTS_KEY = 'sulitzilla_installments_alerts';
-  var ALERT_DAY_KEY = 'sulitzilla_installments_alert_day';
-  var ALERT_LATE_KEY = 'sulitzilla_installments_alert_late';
   var REFRESH_MS = 15 * 60 * 1000;
   var NO_CONTACT_DAYS = 7;
   var Plan = window.InstallmentPlan;
@@ -110,7 +107,6 @@
       ledger = await api('/ledger');
       showError($('listError'), '');
       render();
-      maybeNotify();
     } catch (err) {
       if (!silent) showError($('listError'), err.message);
     }
@@ -180,7 +176,6 @@
     document.title = (late.length ? '(' + late.length + ' late) ' : '') + 'SulitZilla · Installments';
     $('todayNote').textContent = 'Today is ' + fmtDate(today()) + (ledger.updatedAt ? ' · Last change ' + new Date(ledger.updatedAt).toLocaleString('en-US', { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : '');
 
-    $('alertSlot').innerHTML = alertToggleHtml();
 
     var open = rows.filter(function (r) { return !r.c.archived && r.s.status !== 'paid'; });
     var done = rows.filter(function (r) { return r.c.archived || r.s.status === 'paid'; });
@@ -223,14 +218,6 @@
     history.replaceState(null, '', selectedId ? '#c=' + selectedId : location.pathname);
     render();
     if (selectedId) $('detail').scrollIntoView({ behavior: 'smooth', block: 'start' });
-  }
-
-  function alertToggleHtml() {
-    if (!('Notification' in window)) return '';
-    var on = localStorage.getItem(ALERTS_KEY) === '1' && Notification.permission === 'granted';
-    return '<div class="alert-toggle">' + (on
-      ? 'Desktop alerts are on for this computer while this page is open. <button type="button" class="btn btn-secondary btn-sm" data-act="alerts-off">Turn off</button>'
-      : '<button type="button" class="btn btn-secondary btn-sm" data-act="alerts-on">Turn on desktop alerts</button> <span class="muted">Get a pop-up each morning, and when someone new becomes late, while this page is open.</span>') + '</div>';
   }
 
   function card(r, full) {
@@ -408,38 +395,6 @@
     setTimeout(function () { el.remove(); }, 3500);
   }
 
-  // ---------- desktop alerts ----------
-  function maybeNotify() {
-    if (!('Notification' in window) || Notification.permission !== 'granted' || localStorage.getItem(ALERTS_KEY) !== '1') return;
-    var rows = enrich().filter(function (r) { return !r.c.archived; });
-    var late = rows.filter(function (r) { return r.s.status === 'late'; });
-    var soon = rows.filter(function (r) { return r.s.status === 'soon'; });
-    var lateIds = late.map(function (r) { return r.c.id; }).sort();
-    var seenLate = (localStorage.getItem(ALERT_LATE_KEY) || '').split(',').filter(Boolean);
-    var newLate = late.filter(function (r) { return seenLate.indexOf(r.c.id) === -1; });
-    var t = today();
-    var firstToday = localStorage.getItem(ALERT_DAY_KEY) !== t;
-    localStorage.setItem(ALERT_LATE_KEY, lateIds.join(','));
-    if (firstToday && (late.length || soon.length)) {
-      localStorage.setItem(ALERT_DAY_KEY, t);
-      var body = [];
-      if (late.length) body.push(late.length + ' late: ' + late.map(function (r) { return firstName(r.c.name) + ' ' + peso(r.s.overdue); }).join(', '));
-      if (soon.length) body.push(soon.length + ' due this week: ' + soon.map(function (r) { return firstName(r.c.name); }).join(', '));
-      notify('Installments to collect today', body.join('\n'));
-    } else if (newLate.length && seenLate.length) {
-      notify('Now late: ' + newLate.map(function (r) { return r.c.name; }).join(', '), newLate.map(function (r) { return peso(r.s.overdue) + ' overdue'; }).join(', '));
-    } else if (firstToday) {
-      localStorage.setItem(ALERT_DAY_KEY, t);
-    }
-  }
-
-  function notify(title, body) {
-    try {
-      var n = new Notification(title, { body: body, tag: 'sulitzilla-installments' });
-      n.onclick = function () { window.focus(); n.close(); };
-    } catch (_) {}
-  }
-
   // ---------- events ----------
   document.addEventListener('click', async function (e) {
     var btn = e.target.closest('[data-act]');
@@ -456,23 +411,6 @@
     }
     if (act === 'toggle-done') {
       showDone = !showDone;
-      render();
-      return;
-    }
-    if (act === 'alerts-on') {
-      var perm = await Notification.requestPermission();
-      if (perm === 'granted') {
-        localStorage.setItem(ALERTS_KEY, '1');
-        localStorage.removeItem(ALERT_DAY_KEY);
-        maybeNotify();
-      } else {
-        toast('Alerts are blocked in this browser’s settings for this site.');
-      }
-      render();
-      return;
-    }
-    if (act === 'alerts-off') {
-      localStorage.removeItem(ALERTS_KEY);
       render();
       return;
     }
