@@ -188,10 +188,14 @@
     if (!selected) selectedId = '';
     var selectedDone = selected && done.indexOf(selected) !== -1;
 
-    $('nameGrid').innerHTML = open.length ? open.map(nameBtn).join('') : '<p class="muted">Nobody is paying right now.</p>';
-    $('doneNames').innerHTML = done.length
-      ? '<button type="button" class="btn btn-secondary btn-sm done-toggle" data-act="toggle-done">' + (showDone || selectedDone ? 'Hide' : 'Show') + ' paid off and archived (' + done.length + ')</button>' +
-        (showDone || selectedDone ? '<div class="name-grid done-grid">' + done.map(nameBtn).join('') + '</div>' : '')
+    var doneOpen = showDone || selectedDone;
+    var doneTile = done.length
+      ? '<button type="button" class="name-btn done-tile" data-act="toggle-done"><span class="nb-name">' + (doneOpen ? 'Hide' : 'Show') +
+        ' paid off &amp; archived</span><span class="nb-status">' + done.length + ' customer' + (done.length === 1 ? '' : 's') + (doneOpen ? ' shown below' : '') + '</span></button>'
+      : '';
+    $('nameGrid').innerHTML = (open.length ? open.map(nameBtn).join('') : '') + doneTile;
+    $('doneNames').innerHTML = doneOpen && done.length
+      ? '<h3 class="done-head">Paid off &amp; archived</h3><div class="name-grid">' + done.map(nameBtn).join('') + '</div>'
       : '';
 
     $('detail').hidden = !selected;
