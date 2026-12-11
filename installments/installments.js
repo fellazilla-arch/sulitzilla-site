@@ -20,7 +20,8 @@
   var password = '';
   var staffName = '';
   var ledger = { customers: [] };
-  var filter = 'active';
+  var selectedId = (location.hash.match(/^#c=([0-9a-f]+)/) || [])[1] || '';
+  var showDone = false;
   var refreshTimer = null;
   var dialogSubmit = null;
 
@@ -214,28 +215,44 @@
 
     renderTodo(late, soon, noplan, rows);
 
-    var counts = {
-      active: active.filter(function (r) { return r.s.status !== 'paid'; }).length,
-      late: late.length,
-      soon: soon.length,
-      noplan: noplan.length,
-      paid: paidOff.length,
-      archived: rows.length - active.length,
-      all: rows.length,
-    };
-    var labels = [['active', 'Still paying'], ['late', 'Late'], ['soon', 'Due this week'], ['noplan', 'No plan'], ['paid', 'Paid off'], ['archived', 'Archived'], ['all', 'All']];
-    $('filterBar').innerHTML = labels.map(function (l) {
-      return '<button type="button" class="filter-btn' + (filter === l[0] ? ' active' : '') + '" data-filter="' + l[0] + '">' + l[1] + ' (' + counts[l[0]] + ')</button>';
-    }).join('');
+    var open = rows.filter(function (r) { return !r.c.archived && r.s.status !== 'paid'; });
+    var done = rows.filter(function (r) { return r.c.archived || r.s.status === 'paid'; });
+    var selected = rows.find(function (r) { return r.c.id === selectedId; }) || null;
+    if (!selected) selectedId = '';
+    var selectedDone = selected && done.indexOf(selected) !== -1;
 
-    var shown = rows.filter(function (r) {
-      if (filter === 'all') return true;
-      if (filter === 'archived') return r.c.archived;
-      if (r.c.archived) return false;
-      if (filter === 'active') return r.s.status !== 'paid';
-      return r.s.status === filter;
-    });
-    $('customerList').innerHTML = shown.length ? shown.map(card).join('') : '<p class="muted">Nobody here.</p>';
+    $('nameGrid').innerHTML = open.length ? open.map(nameBtn).join('') : '<p class="muted">Nobody is paying right now.</p>';
+    $('doneNames').innerHTML = done.length
+      ? '<button type="button" class="btn btn-ghost btn-sm done-toggle" data-act="toggle-done">' + (showDone || selectedDone ? 'Hide' : 'Show') + ' paid off and archived (' + done.length + ')</button>' +
+        (showDone || selectedDone ? '<div class="name-grid done-grid">' + done.map(nameBtn).join('') + '</div>' : '')
+      : '';
+
+    $('overview').hidden = !!selected;
+    $('detail').hidden = !selected;
+    $('detail').innerHTML = selected
+      ? '<button type="button" class="btn btn-ghost btn-sm detail-back" data-act="back">← Back to today’s list</button>' + card(selected, true)
+      : '';
+  }
+
+  function nameBtn(r) {
+    var s = r.s;
+    var status = {
+      late: peso(s.overdue) + ' late · ' + s.daysLate + ' days',
+      soon: s.nextDue ? peso(s.nextDue.amount) + ' due ' + shortDate(s.nextDue.date) : 'Due soon',
+      ok: s.nextDue ? 'Next: ' + shortDate(s.nextDue.date) : 'On track',
+      noplan: peso(s.remaining) + ' owed · no plan',
+      paid: 'Paid off',
+    }[s.status];
+    if (r.c.archived) status = 'Archived · ' + status;
+    return '<button type="button" role="listitem" class="name-btn st-' + s.status + (r.c.archived ? ' archived' : '') + (r.c.id === selectedId ? ' selected' : '') +
+      '" data-act="open" data-id="' + r.c.id + '"><span class="nb-name">' + esc(r.c.name) + '</span><span class="nb-status">' + status + '</span></button>';
+  }
+
+  function openCustomer(id) {
+    selectedId = id || '';
+    history.replaceState(null, '', selectedId ? '#c=' + selectedId : location.pathname);
+    render();
+    if (selectedId) $('detail').scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 
   function stat(label, value, cls) {
@@ -259,7 +276,7 @@
       '<p class="muted small">' + (total ? 'Work from the top down. Copy the reminder, send it to the customer, then log what they said.' : 'Nobody is late and nothing is due in the next 7 days.') + '</p>';
     if (late.length) {
       html += todoGroup('Collect now — late', late, 'sev-high', function (r) {
-        var bits = ['<b>' + esc(r.c.name) + '</b> owes <b>' + peso(r.s.overdue) + '</b> now, ' + r.s.daysLate + ' days late'];
+        var bits = [nameLink(r) + ' owes <b>' + peso(r.s.overdue) + '</b> now, ' + r.s.daysLate + ' days late'];
         if (r.s.penalty) bits.push('penalty ' + peso(r.s.penalty));
         var quiet = r.w.find(function (w) { return w.kind === 'quiet'; });
         if (quiet) bits.push('no contact in ' + daysBetween(lastContact(r.c), today()) + ' days');
@@ -270,21 +287,25 @@
     if (soon.length) {
       html += todoGroup('Due in the next 7 days — send a reminder', soon, 'sev-mid', function (r) {
         var d = daysBetween(today(), r.s.nextDue.date);
-        return '<b>' + esc(r.c.name) + '</b>: ' + peso(r.s.nextDue.amount) + ' due ' + (d === 0 ? '<b>today</b>' : d === 1 ? 'tomorrow' : shortDate(r.s.nextDue.date));
+        return nameLink(r) + ': ' + peso(r.s.nextDue.amount) + ' due ' + (d === 0 ? '<b>today</b>' : d === 1 ? 'tomorrow' : shortDate(r.s.nextDue.date));
       });
     }
     if (noplan.length) {
       html += todoGroup('Owes money but has no plan — agree on dates', noplan, 'sev-low', function (r) {
-        return '<b>' + esc(r.c.name) + '</b> owes ' + peso(r.s.remaining) + (r.s.lastPayment ? ' · last paid ' + shortDate(r.s.lastPayment.date) : ' · nothing paid yet');
+        return nameLink(r) + ' owes ' + peso(r.s.remaining) + (r.s.lastPayment ? ' · last paid ' + shortDate(r.s.lastPayment.date) : ' · nothing paid yet');
       });
     }
     if (quietOnly.length) {
       html += todoGroup('Haven’t heard from them in a while', quietOnly, 'sev-low', function (r) {
-        return '<b>' + esc(r.c.name) + '</b> · last payment or note ' + shortDate(lastContact(r.c));
+        return nameLink(r) + ' · last payment or note ' + shortDate(lastContact(r.c));
       });
     }
     html += alertToggleHtml();
     el.innerHTML = html;
+  }
+
+  function nameLink(r) {
+    return '<button type="button" class="todo-name" data-act="open" data-id="' + r.c.id + '">' + esc(r.c.name) + '</button>';
   }
 
   function todoGroup(title, list, cls, textFn) {
@@ -304,7 +325,7 @@
       : '<button type="button" class="btn btn-secondary btn-sm" data-act="alerts-on">Turn on desktop alerts</button> <span class="muted">Get a pop-up each morning, and when someone new becomes late, while this page is open.</span>') + '</div>';
   }
 
-  function card(r) {
+  function card(r, full) {
     var c = r.c, s = r.s;
     var pill = {
       late: '<span class="pill pill-late">Late</span>',
@@ -363,7 +384,7 @@
         '<button type="button" class="btn btn-secondary btn-sm" data-act="edit" data-id="' + c.id + '">Edit</button>' +
         '<button type="button" class="btn btn-ghost btn-sm" data-act="archive" data-id="' + c.id + '">' + (c.archived ? 'Unarchive' : 'Archive') + '</button>' +
       '</div>' +
-      '<details' + (s.status === 'late' ? ' open' : '') + '><summary>Payments and notes (' + hist.length + ')</summary>' +
+      '<details' + (full || s.status === 'late' ? ' open' : '') + '><summary>Payments and notes (' + hist.length + ')</summary>' +
         (hist.length ? '<ul class="hist">' + hist.map(function (h) {
           return '<li><span class="h-date">' + shortDate(h.date) + '</span><span class="h-body">' + h.html + '</span><button type="button" class="x-btn" ' + h.del + ' title="Remove">Remove</button></li>';
         }).join('') + '</ul>' : '<p class="muted small">Nothing yet.</p>') +
@@ -525,14 +546,23 @@
 
   // ---------- events ----------
   document.addEventListener('click', async function (e) {
-    var btn = e.target.closest('[data-act], [data-filter]');
+    var btn = e.target.closest('[data-act]');
     if (!btn) return;
-    if (btn.dataset.filter) {
-      filter = btn.dataset.filter;
+    var act = btn.dataset.act;
+    if (act === 'open') {
+      openCustomer(btn.dataset.id === selectedId ? '' : btn.dataset.id);
+      return;
+    }
+    if (act === 'back') {
+      openCustomer('');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
+    if (act === 'toggle-done') {
+      showDone = !showDone;
       render();
       return;
     }
-    var act = btn.dataset.act;
     if (act === 'alerts-on') {
       var perm = await Notification.requestPermission();
       if (perm === 'granted') {
@@ -594,7 +624,11 @@
 
   $('addCustomerBtn').addEventListener('click', function () {
     openDialog('Add customer', customerFields(null), 'Add customer', function (v) {
-      return sendOp({ type: 'addCustomer', customer: v });
+      var before = (ledger.customers || []).map(function (c) { return c.id; });
+      return sendOp({ type: 'addCustomer', customer: v }).then(function () {
+        var added = (ledger.customers || []).find(function (c) { return before.indexOf(c.id) === -1; });
+        if (added) openCustomer(added.id);
+      });
     });
   });
 

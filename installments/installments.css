@@ -317,3 +317,97 @@
   border-color: var(--primary);
   box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.14);
 }
+
+/* Customer names at the top; clicking one opens that customer below. */
+.names-card .card-head {
+  margin-bottom: 12px;
+}
+
+.name-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 8px;
+}
+
+.name-btn {
+  appearance: none;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  min-width: 0;
+  text-align: left;
+  font: inherit;
+  padding: 10px 12px;
+  border: 1px solid #cbd5e1;
+  border-left: 5px solid #94a3b8;
+  border-radius: 10px;
+  background: #ffffff;
+  color: var(--ink);
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s, box-shadow 0.15s;
+}
+
+.name-btn:hover {
+  background: #f8fafc;
+}
+
+.name-btn.selected {
+  box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.25);
+  background: #f0fdfa;
+}
+
+.name-btn .nb-name {
+  font-weight: 700;
+  font-size: 0.95rem;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.name-btn .nb-status {
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.name-btn.st-late { border-left-color: #dc2626; }
+.name-btn.st-late .nb-status { color: #b91c1c; font-weight: 600; }
+.name-btn.st-soon { border-left-color: #f59e0b; }
+.name-btn.st-soon .nb-status { color: #92400e; font-weight: 600; }
+.name-btn.st-ok { border-left-color: #0f766e; }
+.name-btn.st-paid { border-left-color: #16a34a; }
+.name-btn.st-noplan { border-left-color: #7c3aed; }
+.name-btn.archived { opacity: 0.6; }
+
+.done-toggle {
+  margin-top: 12px;
+}
+
+.done-grid {
+  margin-top: 10px;
+}
+
+.detail-back {
+  margin-bottom: 10px;
+}
+
+#detail .cust {
+  padding: 18px 20px;
+}
+
+#detail .cust-name {
+  font-size: 1.3rem;
+}
+
+.todo-name {
+  appearance: none;
+  border: 0;
+  background: none;
+  padding: 0;
+  font: inherit;
+  font-weight: 700;
+  color: var(--primary);
+  text-decoration: underline;
+  cursor: pointer;
+}

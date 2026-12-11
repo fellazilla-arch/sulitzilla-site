@@ -49,9 +49,7 @@
     </section>
 
     <div id="appView" hidden>
-      <section class="summary" id="summary" aria-label="Totals"></section>
-
-      <section class="card">
+      <section class="card names-card">
         <div class="card-head">
           <div>
             <h1>Customers</h1>
@@ -62,11 +60,18 @@
             <button type="button" class="btn btn-primary btn-sm" id="addCustomerBtn">Add customer</button>
           </div>
         </div>
-        <div class="filter-bar" id="filterBar" role="group" aria-label="Show"></div>
+        <div id="nameGrid" class="name-grid" role="list"></div>
+        <div id="doneNames"></div>
         <p class="error-msg" id="listError" hidden></p>
-        <div id="customerList" class="cust-list"></div>
-        <p class="muted small rule-note">Penalty rule: ₱150 for every full week a payment is late, up to 8 weeks (₱1,200). The penalty shown is worked out automatically and is not added to what they owe.</p>
       </section>
+
+      <div id="overview">
+        <section class="summary" id="summary" aria-label="Totals"></section>
+      </div>
+
+      <div id="detail" hidden></div>
+
+      <p class="muted small rule-note">Penalty rule: ₱150 for every full week a payment is late, up to 8 weeks (₱1,200). The penalty shown is worked out automatically and is not added to what they owe.</p>
     </div>
   </main>
 
