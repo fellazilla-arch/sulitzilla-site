@@ -150,27 +150,6 @@
     return w;
   }
 
-  function reminderMessage(c, s) {
-    var hi = 'Hi' + (firstName(c.name) ? ' ' + firstName(c.name) : '') + '! ';
-    var item = plainItem(c.item);
-    if (s.status === 'late') {
-      return hi + 'This is a friendly reminder from SulitZilla. Your installment for the ' + item + ' has ' + peso(s.overdue) +
-        ' past due since ' + fmtDate(s.lateSince) + '.' +
-        (c.noPenalty ? '' : ' Please note there is a ₱150 penalty for every week a payment is late.') +
-        ' Please send your payment today, or reply to let us know when you can pay. Thank you!';
-    }
-    if (s.status === 'soon' || s.status === 'ok') {
-      if (!s.nextDue) return '';
-      return hi + 'Just a reminder from SulitZilla: your installment of ' + peso(s.nextDue.amount) + ' for the ' + item +
-        ' is due on ' + fmtDate(s.nextDue.date) + '. Your remaining balance is ' + peso(s.remaining) + '. Thank you!';
-    }
-    if (s.status === 'noplan') {
-      return hi + 'This is a reminder from SulitZilla. You still have a balance of ' + peso(s.remaining) + ' for the ' + item +
-        '. When can you send your next payment? Thank you!';
-    }
-    return '';
-  }
-
   function enrich() {
     var t = today();
     return (ledger.customers || []).map(function (c) {
@@ -197,13 +176,11 @@
     var rows = sortRows(enrich());
     var active = rows.filter(function (r) { return !r.c.archived; });
     var late = active.filter(function (r) { return r.s.status === 'late'; });
-    var soon = active.filter(function (r) { return r.s.status === 'soon'; });
-    var noplan = active.filter(function (r) { return r.s.status === 'noplan'; });
 
     document.title = (late.length ? '(' + late.length + ' late) ' : '') + 'SulitZilla · Installments';
     $('todayNote').textContent = 'Today is ' + fmtDate(today()) + (ledger.updatedAt ? ' · Last change ' + new Date(ledger.updatedAt).toLocaleString('en-US', { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : '');
 
-    renderTodo(late, soon, noplan, rows);
+    $('alertSlot').innerHTML = alertToggleHtml();
 
     var open = rows.filter(function (r) { return !r.c.archived && r.s.status !== 'paid'; });
     var done = rows.filter(function (r) { return r.c.archived || r.s.status === 'paid'; });
@@ -217,10 +194,9 @@
         (showDone || selectedDone ? '<div class="name-grid done-grid">' + done.map(nameBtn).join('') + '</div>' : '')
       : '';
 
-    $('overview').hidden = !!selected;
     $('detail').hidden = !selected;
     $('detail').innerHTML = selected
-      ? '<button type="button" class="btn btn-ghost btn-sm detail-back" data-act="back">← Back to today’s list</button>' + card(selected, true)
+      ? '<button type="button" class="btn btn-ghost btn-sm detail-back" data-act="back">← Close</button>' + card(selected, true)
       : '';
   }
 
@@ -243,64 +219,6 @@
     history.replaceState(null, '', selectedId ? '#c=' + selectedId : location.pathname);
     render();
     if (selectedId) $('detail').scrollIntoView({ behavior: 'smooth', block: 'start' });
-  }
-
-  function renderTodo(late, soon, noplan, rows) {
-    var el = $('todoCard');
-    if (!el) {
-      el = document.createElement('section');
-      el.id = 'todoCard';
-      el.className = 'card todo';
-      $('todoSlot').appendChild(el);
-    }
-    var quietOnly = rows.filter(function (r) {
-      return !r.c.archived && r.s.status !== 'late' && r.s.status !== 'noplan' && r.w.some(function (w) { return w.kind === 'quiet'; });
-    });
-    var total = late.length + soon.length + noplan.length + quietOnly.length;
-    el.classList.toggle('calm', late.length === 0);
-    var html = '<h2>' + (total ? 'To do today' : 'All caught up') + '</h2>' +
-      '<p class="muted small">' + (total ? 'Work from the top down. Copy the reminder, send it to the customer, then log what they said.' : 'Nobody is late and nothing is due in the next 7 days.') + '</p>';
-    if (late.length) {
-      html += todoGroup('Collect now — late', late, 'sev-high', function (r) {
-        var bits = [nameLink(r) + ' owes <b>' + peso(r.s.overdue) + '</b> now, ' + r.s.daysLate + ' days late'];
-        if (r.s.penalty) bits.push('penalty ' + peso(r.s.penalty));
-        var quiet = r.w.find(function (w) { return w.kind === 'quiet'; });
-        if (quiet) bits.push('no contact in ' + daysBetween(lastContact(r.c), today()) + ' days');
-        if (r.c.reminder) bits.push(esc(r.c.reminder));
-        return bits.join(' · ');
-      });
-    }
-    if (soon.length) {
-      html += todoGroup('Due in the next 7 days — send a reminder', soon, 'sev-mid', function (r) {
-        var d = daysBetween(today(), r.s.nextDue.date);
-        return nameLink(r) + ': ' + peso(r.s.nextDue.amount) + ' due ' + (d === 0 ? '<b>today</b>' : d === 1 ? 'tomorrow' : shortDate(r.s.nextDue.date));
-      });
-    }
-    if (noplan.length) {
-      html += todoGroup('Owes money but has no plan — agree on dates', noplan, 'sev-low', function (r) {
-        return nameLink(r) + ' owes ' + peso(r.s.remaining) + (r.s.lastPayment ? ' · last paid ' + shortDate(r.s.lastPayment.date) : ' · nothing paid yet');
-      });
-    }
-    if (quietOnly.length) {
-      html += todoGroup('Haven’t heard from them in a while', quietOnly, 'sev-low', function (r) {
-        return nameLink(r) + ' · last payment or note ' + shortDate(lastContact(r.c));
-      });
-    }
-    html += alertToggleHtml();
-    el.innerHTML = html;
-  }
-
-  function nameLink(r) {
-    return '<button type="button" class="todo-name" data-act="open" data-id="' + r.c.id + '">' + esc(r.c.name) + '</button>';
-  }
-
-  function todoGroup(title, list, cls, textFn) {
-    return '<div class="todo-group"><h3>' + title + '</h3>' + list.map(function (r) {
-      return '<div class="todo-item ' + cls + '"><div class="todo-text">' + textFn(r) + '</div>' +
-        '<button type="button" class="btn btn-secondary btn-sm" data-act="copy" data-id="' + r.c.id + '">Copy reminder</button>' +
-        '<button type="button" class="btn btn-secondary btn-sm" data-act="note" data-id="' + r.c.id + '">Log a note</button>' +
-        '<button type="button" class="btn btn-primary btn-sm" data-act="pay" data-id="' + r.c.id + '">Record payment</button></div>';
-    }).join('') + '</div>';
   }
 
   function alertToggleHtml() {
@@ -366,7 +284,6 @@
       '<div class="cust-actions">' +
         (s.status !== 'paid' ? '<button type="button" class="btn btn-primary btn-sm" data-act="pay" data-id="' + c.id + '">Record payment</button>' : '') +
         '<button type="button" class="btn btn-secondary btn-sm" data-act="note" data-id="' + c.id + '">Log a note</button>' +
-        (s.status !== 'paid' ? '<button type="button" class="btn btn-secondary btn-sm" data-act="copy" data-id="' + c.id + '">Copy reminder</button>' : '') +
         '<button type="button" class="btn btn-secondary btn-sm" data-act="edit" data-id="' + c.id + '">Edit</button>' +
         '<button type="button" class="btn btn-ghost btn-sm" data-act="archive" data-id="' + c.id + '">' + (c.archived ? 'Unarchive' : 'Archive') + '</button>' +
       '</div>' +
@@ -478,17 +395,6 @@
     });
   }
 
-  async function copyReminder(c) {
-    var msg = reminderMessage(c, Plan.summarize(c, today()));
-    if (!msg) return;
-    try {
-      await navigator.clipboard.writeText(msg);
-      toast('Reminder copied. Paste it in your chat with ' + (firstName(c.name) || 'the customer') + ', then log a note.');
-    } catch (_) {
-      window.prompt('Copy this message:', msg);
-    }
-  }
-
   function toast(text) {
     var el = document.createElement('div');
     el.textContent = text;
@@ -571,7 +477,6 @@
     try {
       if (act === 'pay') openPayment(c);
       else if (act === 'note') openNote(c);
-      else if (act === 'copy') await copyReminder(c);
       else if (act === 'edit') {
         openDialog('Edit — ' + c.name, customerFields(c), 'Save changes', function (v) {
           return sendOp({ type: 'editCustomer', customerId: c.id, customer: v });
