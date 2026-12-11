@@ -190,13 +190,13 @@
 
     $('nameGrid').innerHTML = open.length ? open.map(nameBtn).join('') : '<p class="muted">Nobody is paying right now.</p>';
     $('doneNames').innerHTML = done.length
-      ? '<button type="button" class="btn btn-ghost btn-sm done-toggle" data-act="toggle-done">' + (showDone || selectedDone ? 'Hide' : 'Show') + ' paid off and archived (' + done.length + ')</button>' +
+      ? '<button type="button" class="btn btn-secondary btn-sm done-toggle" data-act="toggle-done">' + (showDone || selectedDone ? 'Hide' : 'Show') + ' paid off and archived (' + done.length + ')</button>' +
         (showDone || selectedDone ? '<div class="name-grid done-grid">' + done.map(nameBtn).join('') + '</div>' : '')
       : '';
 
     $('detail').hidden = !selected;
     $('detail').innerHTML = selected
-      ? '<button type="button" class="btn btn-ghost btn-sm detail-back" data-act="back">← Close</button>' + card(selected, true)
+      ? '<button type="button" class="btn btn-secondary btn-sm detail-back" data-act="back">← Back to all customers</button>' + card(selected, true)
       : '';
   }
 
@@ -225,7 +225,7 @@
     if (!('Notification' in window)) return '';
     var on = localStorage.getItem(ALERTS_KEY) === '1' && Notification.permission === 'granted';
     return '<div class="alert-toggle">' + (on
-      ? 'Desktop alerts are on for this computer while this page is open. <button type="button" class="btn btn-ghost btn-sm" data-act="alerts-off">Turn off</button>'
+      ? 'Desktop alerts are on for this computer while this page is open. <button type="button" class="btn btn-secondary btn-sm" data-act="alerts-off">Turn off</button>'
       : '<button type="button" class="btn btn-secondary btn-sm" data-act="alerts-on">Turn on desktop alerts</button> <span class="muted">Get a pop-up each morning, and when someone new becomes late, while this page is open.</span>') + '</div>';
   }
 
@@ -285,7 +285,7 @@
         (s.status !== 'paid' ? '<button type="button" class="btn btn-primary btn-sm" data-act="pay" data-id="' + c.id + '">Record payment</button>' : '') +
         '<button type="button" class="btn btn-secondary btn-sm" data-act="note" data-id="' + c.id + '">Log a note</button>' +
         '<button type="button" class="btn btn-secondary btn-sm" data-act="edit" data-id="' + c.id + '">Edit</button>' +
-        '<button type="button" class="btn btn-ghost btn-sm" data-act="archive" data-id="' + c.id + '">' + (c.archived ? 'Unarchive' : 'Archive') + '</button>' +
+        '<button type="button" class="btn btn-secondary btn-sm" data-act="archive" data-id="' + c.id + '">' + (c.archived ? 'Unarchive' : 'Archive') + '</button>' +
       '</div>' +
       '<details' + (full || s.status === 'late' ? ' open' : '') + '><summary>Payments and notes (' + hist.length + ')</summary>' +
         (hist.length ? '<ul class="hist">' + hist.map(function (h) {
