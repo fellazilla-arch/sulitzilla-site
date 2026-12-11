@@ -132,6 +132,9 @@
       if (s.planEnd && s.planEnd < t) w.push({ sev: 'high', kind: 'ended', text: 'The plan ended on ' + shortDate(s.planEnd) + '. The whole balance of <b>' + peso(s.remaining) + '</b> is due now.' });
       if (!c.noPenalty && s.daysLate >= Plan.PENALTY_MAX_WEEKS * 7) w.push({ sev: 'high', kind: 'maxpen', text: 'Penalty has hit the ' + peso(Plan.PENALTY_MAX_WEEKS * Plan.PENALTY_PER_WEEK) + ' maximum. Tell Dru.' });
       else if (s.daysLate >= 60) w.push({ sev: 'high', kind: 'long', text: 'More than 2 months late. Tell Dru.' });
+    } else if (s.status === 'recent') {
+      w.push({ sev: 'info', kind: 'recent', text: 'Paid ' + peso(s.lastPayment.amount) + ' on ' + shortDate(s.lastPayment.date) + ', so not marked late. Still unpaid from past due dates: <b>' + peso(s.overdue) + '</b> (since ' + shortDate(s.lateSince) + ').' + (s.penalty ? ' Penalty so far: ' + peso(s.penalty) + '.' : '') });
+      if (s.planEnd && s.planEnd < t) w.push({ sev: 'mid', kind: 'ended', text: 'The plan ended on ' + shortDate(s.planEnd) + '. The whole balance of <b>' + peso(s.remaining) + '</b> is due now.' });
     } else if (s.status === 'soon') {
       var inDays = daysBetween(t, s.nextDue.date);
       w.push({ sev: 'mid', kind: 'soon', text: '<b>' + peso(s.nextDue.amount) + ' due ' + (inDays === 0 ? 'today' : inDays === 1 ? 'tomorrow' : 'on ' + shortDate(s.nextDue.date) + ' (in ' + inDays + ' days)') + '</b>. Send a reminder.' });
@@ -154,14 +157,14 @@
     });
   }
 
-  var ORDER = { late: 0, soon: 1, noplan: 2, ok: 3, paid: 4 };
+  var ORDER = { late: 0, recent: 1, soon: 2, noplan: 3, ok: 4, paid: 5 };
 
   function sortRows(rows) {
     return rows.sort(function (a, b) {
       if (!!a.c.archived !== !!b.c.archived) return a.c.archived ? 1 : -1;
       var o = ORDER[a.s.status] - ORDER[b.s.status];
       if (o) return o;
-      if (a.s.status === 'late') return b.s.overdue - a.s.overdue;
+      if (a.s.status === 'late' || a.s.status === 'recent') return b.s.overdue - a.s.overdue;
       if (a.s.nextDue && b.s.nextDue) return a.s.nextDue.date.localeCompare(b.s.nextDue.date);
       return b.s.remaining - a.s.remaining;
     });
@@ -203,6 +206,7 @@
     var s = r.s;
     var status = {
       late: peso(s.overdue) + ' late · ' + s.daysLate + ' days',
+      recent: s.lastPayment ? 'Paid ' + shortDate(s.lastPayment.date) + ' · owes ' + peso(s.remaining) : '',
       soon: s.nextDue ? peso(s.nextDue.amount) + ' due ' + shortDate(s.nextDue.date) : 'Due soon',
       ok: s.nextDue ? 'Next: ' + shortDate(s.nextDue.date) : 'On track',
       noplan: peso(s.remaining) + ' owed · no plan',
@@ -224,6 +228,7 @@
     var c = r.c, s = r.s;
     var pill = {
       late: '<span class="pill pill-late">Late</span>',
+      recent: '<span class="pill pill-recent">Paid recently</span>',
       soon: '<span class="pill pill-soon">Due soon</span>',
       ok: '<span class="pill pill-ok">On track</span>',
       paid: '<span class="pill pill-paidoff">Paid off</span>',
@@ -235,6 +240,10 @@
       ['Paid so far', peso(s.paid)],
       ['Still owes', peso(s.remaining), s.remaining > 0 && s.status === 'late' ? 'bad' : ''],
     ];
+    if (s.status === 'recent') {
+      figs.push(['Unpaid from past due dates', peso(s.overdue)]);
+      if (s.penalty) figs.push(['Penalty so far', peso(s.penalty)]);
+    }
     if (s.status === 'late') {
       figs.push(['Overdue now', peso(s.overdue), 'bad']);
       if (s.penalty) figs.push(['Penalty so far', peso(s.penalty), 'bad']);
@@ -365,7 +374,7 @@
 
   function openPayment(c) {
     var s = Plan.summarize(c, today());
-    var suggest = s.status === 'late' ? s.overdue : s.nextDue ? s.nextDue.amount : s.remaining;
+    var suggest = s.status === 'late' || s.status === 'recent' ? s.overdue : s.nextDue ? s.nextDue.amount : s.remaining;
     openDialog('Record payment — ' + c.name, [
       { pair: [
         { name: 'date', label: 'Date paid', type: 'date', value: today() },

@@ -429,3 +429,9 @@
   letter-spacing: 0.03em;
   color: #475569;
 }
+
+/* Behind on past dates but paid in the last 30 days: not called late. */
+.pill-recent { background: #e0f2fe; color: #075985; }
+.cust.st-recent { border-left-color: #0284c7; }
+.name-btn.st-recent { border-left-color: #0284c7; }
+.name-btn.st-recent .nb-status { color: #075985; font-weight: 600; }

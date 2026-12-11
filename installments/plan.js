@@ -6,6 +6,7 @@
   var PENALTY_PER_WEEK = 150;
   var PENALTY_MAX_WEEKS = 8;
   var DAY_MS = 86400000;
+  var RECENT_PAYMENT_DAYS = 30;
 
   function round2(n) {
     return Math.round(n * 100) / 100;
@@ -55,7 +56,8 @@
   }
 
   /**
-   * status: 'paid' | 'late' | 'soon' | 'ok' | 'noplan'
+   * status: 'paid' | 'late' | 'recent' | 'soon' | 'ok' | 'noplan'
+   * 'recent' = behind on past due dates but paid something in the last 30 days: not called late, but overdue and penalty still count.
    * today: 'YYYY-MM-DD' (defaults to the Philippines date).
    */
   function summarize(c, today) {
@@ -112,6 +114,7 @@
       res.status = 'late';
       res.daysLate = Math.round((todayMs - parseDate(res.lateSince)) / DAY_MS);
       if (!c.noPenalty) res.penalty = Math.min(PENALTY_MAX_WEEKS, Math.floor(res.daysLate / 7)) * PENALTY_PER_WEEK;
+      if (res.daysSinceLastPayment != null && res.daysSinceLastPayment >= 0 && res.daysSinceLastPayment <= RECENT_PAYMENT_DAYS) res.status = 'recent';
     } else {
       res.overdue = 0;
       res.missed = 0;
@@ -132,6 +135,7 @@
     parseDate: parseDate,
     PENALTY_PER_WEEK: PENALTY_PER_WEEK,
     PENALTY_MAX_WEEKS: PENALTY_MAX_WEEKS,
+    RECENT_PAYMENT_DAYS: RECENT_PAYMENT_DAYS,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.InstallmentPlan = api;
