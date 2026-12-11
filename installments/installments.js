@@ -199,19 +199,9 @@
     var late = active.filter(function (r) { return r.s.status === 'late'; });
     var soon = active.filter(function (r) { return r.s.status === 'soon'; });
     var noplan = active.filter(function (r) { return r.s.status === 'noplan'; });
-    var paidOff = active.filter(function (r) { return r.s.status === 'paid'; });
-    var owed = active.reduce(function (s, r) { return s + r.s.remaining; }, 0);
-    var overdue = late.reduce(function (s, r) { return s + r.s.overdue; }, 0);
-    var noPlanOwed = noplan.reduce(function (s, r) { return s + r.s.remaining; }, 0);
 
     document.title = (late.length ? '(' + late.length + ' late) ' : '') + 'SulitZilla · Installments';
     $('todayNote').textContent = 'Today is ' + fmtDate(today()) + (ledger.updatedAt ? ' · Last change ' + new Date(ledger.updatedAt).toLocaleString('en-US', { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : '');
-
-    $('summary').innerHTML =
-      stat('Still owed', peso(owed), '') +
-      stat('Overdue now', peso(overdue), overdue > 0 ? 'bad' : 'good') +
-      stat('Late customers', String(late.length), late.length ? 'bad' : 'good') +
-      stat('No plan (owed)', peso(noPlanOwed), '');
 
     renderTodo(late, soon, noplan, rows);
 
@@ -255,17 +245,13 @@
     if (selectedId) $('detail').scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 
-  function stat(label, value, cls) {
-    return '<div class="stat ' + cls + '"><div class="stat-label">' + label + '</div><div class="stat-value">' + value + '</div></div>';
-  }
-
   function renderTodo(late, soon, noplan, rows) {
     var el = $('todoCard');
     if (!el) {
       el = document.createElement('section');
       el.id = 'todoCard';
       el.className = 'card todo';
-      $('summary').insertAdjacentElement('afterend', el);
+      $('todoSlot').appendChild(el);
     }
     var quietOnly = rows.filter(function (r) {
       return !r.c.archived && r.s.status !== 'late' && r.s.status !== 'noplan' && r.w.some(function (w) { return w.kind === 'quiet'; });
