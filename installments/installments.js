@@ -278,7 +278,7 @@
       '<div class="cust-actions">' +
         (s.status !== 'paid' ? '<button type="button" class="btn btn-primary btn-sm" data-act="pay" data-id="' + c.id + '">Record payment</button>' : '') +
         '<button type="button" class="btn btn-secondary btn-sm" data-act="note" data-id="' + c.id + '">Log a note</button>' +
-        (s.status !== 'paid' ? '<button type="button" class="btn btn-secondary btn-sm" data-act="penalty" data-id="' + c.id + '">Add penalty</button>' : '') +
+        (s.status !== 'paid' ? '<button type="button" class="btn btn-danger btn-sm" data-act="penalty" data-id="' + c.id + '">Add penalty</button>' : '') +
         '<button type="button" class="btn btn-secondary btn-sm" data-act="edit" data-id="' + c.id + '">Edit</button>' +
         '<button type="button" class="btn btn-secondary btn-sm" data-act="archive" data-id="' + c.id + '">' + (c.archived ? 'Unarchive' : 'Archive') + '</button>' +
       '</div>' +
