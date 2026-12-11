@@ -515,6 +515,7 @@
     e.preventDefault();
     var pw = $('passwordInput').value.trim();
     staffName = $('nameInput').value.trim();
+    if (!staffName) { showError($('gateError'), 'Please type your name.'); return; }
     try { localStorage.setItem(NAME_KEY, staffName); } catch (_) {}
     $('unlockBtn').disabled = true;
     showError($('gateError'), '');
@@ -537,5 +538,5 @@
   try { staffName = localStorage.getItem(NAME_KEY) || ''; } catch (_) {}
   $('nameInput').value = staffName;
   var pw0 = savedPassword();
-  if (pw0) unlock(pw0, !!localStorage.getItem(PW_KEY)).catch(function () { lockApp(''); });
+  if (pw0 && staffName) unlock(pw0, !!localStorage.getItem(PW_KEY)).catch(function () { lockApp(''); });
 })();

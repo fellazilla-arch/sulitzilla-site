@@ -5,6 +5,7 @@
  *   POST /api/installments/auth   → check the password
  *   GET  /api/installments/ledger → every customer, plan, payment and note
  *   POST /api/installments/op     → one change: { type, ... } (see applyOp), returns the new ledger
+ *   GET  /api/installments/events?after=<seq> → payments / notes added or payments removed since then (the lab's must-acknowledge popup)
  *
  * Changes are sent one at a time and applied to the latest saved copy, so two people saving at once never overwrite each other.
  * Env: INSTALLMENTS_PASSWORD. Optional INSTALLMENTS_DATA_DIR.
@@ -22,6 +23,8 @@ const BACKUP_COUNT = 50;
 const AUTH_WINDOW_MS = 15 * 60 * 1000;
 const AUTH_MAX_FAILS = 10;
 const MAX_AMOUNT = 10000000;
+const MAX_EVENTS = 500;
+const Plan = require('../../installments/plan.js');
 
 const authFailures = new Map();
 
@@ -97,6 +100,13 @@ function writeLedger(ledger) {
   const tmp = LEDGER_FILE + '.' + process.pid + '.tmp';
   fs.writeFileSync(tmp, JSON.stringify(ledger, null, 2) + '\n');
   fs.renameSync(tmp, LEDGER_FILE);
+}
+
+/** The page doesn't need the event list. */
+function publicLedger(ledger) {
+  const out = Object.assign({}, ledger);
+  delete out.events;
+  return out;
 }
 
 function cleanText(val, maxLen) {
@@ -187,24 +197,29 @@ function applyOp(ledger, op, by) {
   if (type === 'editCustomer') {
     Object.assign(c, cleanCustomerFields(op.customer || {}));
   } else if (type === 'addPayment') {
-    c.payments.push({
+    const p = {
       id: newId(),
       date: cleanDate(op.date, true),
       amount: cleanMoney(op.amount, { required: true }),
       note: cleanText(op.note, 300),
       by,
       at: now,
-    });
+    };
+    c.payments.push(p);
     c.payments.sort((a, b) => a.date.localeCompare(b.date));
+    return { type: 'payment', customer: c, date: p.date, amount: p.amount, text: p.note };
   } else if (type === 'deletePayment') {
-    const before = c.payments.length;
+    const gone = c.payments.find((p) => p.id === op.paymentId);
+    if (!gone) throw new Error('That payment was already removed.');
     c.payments = c.payments.filter((p) => p.id !== op.paymentId);
-    if (c.payments.length === before) throw new Error('That payment was already removed.');
+    return { type: 'paymentRemoved', customer: c, date: gone.date, amount: gone.amount, text: gone.note };
   } else if (type === 'addNote') {
     const text = cleanLongText(op.text, 1000);
     if (!text) throw new Error('Please write the note.');
-    c.notes.push({ id: newId(), date: cleanDate(op.date, true), text, by, at: now });
+    const n = { id: newId(), date: cleanDate(op.date, true), text, by, at: now };
+    c.notes.push(n);
     c.notes.sort((a, b) => a.date.localeCompare(b.date));
+    return { type: 'note', customer: c, date: n.date, text };
   } else if (type === 'deleteNote') {
     c.notes = c.notes.filter((n) => n.id !== op.noteId);
   } else if (type === 'archive') {
@@ -212,6 +227,37 @@ function applyOp(ledger, op, by) {
   } else {
     throw new Error('Unknown change.');
   }
+}
+
+/** One line in the event list: what happened plus where the customer stands right after it. */
+function recordEvent(ledger, ev, by) {
+  const c = ev.customer;
+  const s = Plan.summarize(c, Plan.phToday());
+  ledger.eventSeq = (ledger.eventSeq || 0) + 1;
+  ledger.events = Array.isArray(ledger.events) ? ledger.events : [];
+  ledger.events.push({
+    seq: ledger.eventSeq,
+    at: new Date().toISOString(),
+    type: ev.type,
+    by,
+    customerId: c.id,
+    name: c.name,
+    item: c.item || '',
+    date: ev.date || '',
+    amount: ev.amount == null ? null : ev.amount,
+    text: ev.text || '',
+    total: c.total,
+    paid: s.paid,
+    remaining: s.remaining,
+    overdue: s.overdue,
+    penalty: s.penalty,
+    status: s.status,
+    daysLate: s.daysLate,
+    lateSince: s.lateSince,
+    nextDue: s.nextDue,
+    planEnd: s.planEnd,
+  });
+  if (ledger.events.length > MAX_EVENTS) ledger.events = ledger.events.slice(-MAX_EVENTS);
 }
 
 function createRouter() {
@@ -224,12 +270,14 @@ function createRouter() {
 
   router.post('/auth', requireStaff, (req, res) => res.json({ ok: true }));
 
-  router.get('/ledger', requireStaff, (req, res) => res.json(readLedger()));
+  router.get('/ledger', requireStaff, (req, res) => res.json(publicLedger(readLedger())));
 
   router.post('/op', requireStaff, (req, res) => {
     const ledger = readLedger();
+    const by = cleanText(req.get('x-staff-name'), 60);
     try {
-      applyOp(ledger, req.body || {}, cleanText(req.get('x-staff-name'), 60));
+      const ev = applyOp(ledger, req.body || {}, by);
+      if (ev) recordEvent(ledger, ev, by);
     } catch (err) {
       return res.status(400).json({ error: err.message || 'Could not save that change.' });
     }
@@ -241,7 +289,14 @@ function createRouter() {
       console.error('[installments] save failed', err.message);
       return res.status(500).json({ error: 'Could not save. Please try again.' });
     }
-    res.json(ledger);
+    res.json(publicLedger(ledger));
+  });
+
+  router.get('/events', requireStaff, (req, res) => {
+    const ledger = readLedger();
+    const after = Math.max(0, Math.floor(Number(req.query.after) || 0));
+    const events = (ledger.events || []).filter((e) => e.seq > after);
+    res.json({ latest: ledger.eventSeq || 0, events });
   });
 
   return router;
