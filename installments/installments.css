@@ -1,7 +1,14 @@
 /* Installments page; base look (topbar, cards, buttons, fields) comes from /pay-link/pay-link.css. */
 .inst-main,
 .topbar .wrap {
-  max-width: 960px;
+  max-width: 85vw; /* Dru 2026-12-11: page is 85% of the browser width */
+}
+
+@media (max-width: 720px) {
+  .inst-main,
+  .topbar .wrap {
+    max-width: 100%;
+  }
 }
 
 .inst-main #gateView {
