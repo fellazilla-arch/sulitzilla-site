@@ -128,13 +128,8 @@
     var contact = lastContact(c);
     var quiet = contact ? daysBetween(contact, t) : null;
     if (s.status === 'late') {
-      w.push({ sev: 'high', kind: 'late', text: '<b>' + peso(s.overdue) + ' overdue</b> — ' + s.missed + ' payment' + (s.missed === 1 ? '' : 's') + ' missed, ' + s.daysLate + ' days late (since ' + shortDate(s.lateSince) + ').' + (s.penalty ? ' Penalty so far: ' + peso(s.penalty) + '.' : '') });
-      if (s.planEnd && s.planEnd < t) w.push({ sev: 'high', kind: 'ended', text: 'The plan ended on ' + shortDate(s.planEnd) + '. The whole balance of <b>' + peso(s.remaining) + '</b> is due now.' });
       if (!c.noPenalty && s.daysLate >= Plan.PENALTY_MAX_WEEKS * 7) w.push({ sev: 'high', kind: 'maxpen', text: 'Penalty has hit the ' + peso(Plan.PENALTY_MAX_WEEKS * Plan.PENALTY_PER_WEEK) + ' maximum. Tell Dru.' });
       else if (s.daysLate >= 60) w.push({ sev: 'high', kind: 'long', text: 'More than 2 months late. Tell Dru.' });
-    } else if (s.status === 'recent') {
-      w.push({ sev: 'info', kind: 'recent', text: 'Paid ' + peso(s.lastPayment.amount) + ' on ' + shortDate(s.lastPayment.date) + ', so not marked late. Still unpaid from past due dates: <b>' + peso(s.overdue) + '</b> (since ' + shortDate(s.lateSince) + ').' + (s.penalty ? ' Penalty so far: ' + peso(s.penalty) + '.' : '') });
-      if (s.planEnd && s.planEnd < t) w.push({ sev: 'mid', kind: 'ended', text: 'The plan ended on ' + shortDate(s.planEnd) + '. The whole balance of <b>' + peso(s.remaining) + '</b> is due now.' });
     } else if (s.status === 'soon') {
       var inDays = daysBetween(t, s.nextDue.date);
       w.push({ sev: 'mid', kind: 'soon', text: '<b>' + peso(s.nextDue.amount) + ' due ' + (inDays === 0 ? 'today' : inDays === 1 ? 'tomorrow' : 'on ' + shortDate(s.nextDue.date) + ' (in ' + inDays + ' days)') + '</b>. Send a reminder.' });
@@ -240,13 +235,15 @@
       ['Paid so far', peso(s.paid)],
       ['Still owes', peso(s.remaining), s.remaining > 0 && s.status === 'late' ? 'bad' : ''],
     ];
+    if (s.penaltiesAdded) figs.splice(3, 0, ['Penalties added', peso(s.penaltiesAdded), 'bad']);
     if (s.status === 'recent') {
       figs.push(['Unpaid from past due dates', peso(s.overdue)]);
-      if (s.penalty) figs.push(['Penalty so far', peso(s.penalty)]);
+      if (s.penalty) figs.push(['Penalty by the rule', peso(s.penalty)]);
     }
     if (s.status === 'late') {
       figs.push(['Overdue now', peso(s.overdue), 'bad']);
-      if (s.penalty) figs.push(['Penalty so far', peso(s.penalty), 'bad']);
+      figs.push(['Days late', s.daysLate + ' (since ' + shortDate(s.lateSince) + ')', 'bad']);
+      if (s.penalty) figs.push(['Penalty by the rule', peso(s.penalty), 'bad']);
     }
     if (c.months) figs.push(['Plan', c.months + ' months · ' + peso(c.monthly) + ' ' + dueDayText(c)]);
     if (s.nextDue && s.status !== 'paid') figs.push(['Next due', shortDate(s.nextDue.date) + ' · ' + peso(s.nextDue.amount)]);
@@ -257,6 +254,9 @@
     var hist = [];
     (c.payments || []).forEach(function (p) {
       hist.push({ date: p.date, html: '<span class="h-amt">' + peso(p.amount) + ' paid</span>' + (p.note ? ' — ' + esc(p.note) : '') + (p.by ? ' <span class="muted">(' + esc(p.by) + ')</span>' : ''), del: 'data-act="del-pay" data-id="' + c.id + '" data-sub="' + p.id + '"' });
+    });
+    (c.penalties || []).forEach(function (p) {
+      hist.push({ date: p.date, html: '<span class="h-amt">' + peso(p.amount) + ' penalty added</span>' + (p.note ? ' — ' + esc(p.note) : '') + (p.by ? ' <span class="muted">(' + esc(p.by) + ')</span>' : ''), del: 'data-act="del-pen" data-id="' + c.id + '" data-sub="' + p.id + '"' });
     });
     (c.notes || []).forEach(function (n) {
       hist.push({ date: n.date, html: esc(n.text) + (n.by ? ' <span class="muted">(' + esc(n.by) + ')</span>' : ''), del: 'data-act="del-note" data-id="' + c.id + '" data-sub="' + n.id + '"' });
@@ -284,6 +284,7 @@
       '<div class="cust-actions">' +
         (s.status !== 'paid' ? '<button type="button" class="btn btn-primary btn-sm" data-act="pay" data-id="' + c.id + '">Record payment</button>' : '') +
         '<button type="button" class="btn btn-secondary btn-sm" data-act="note" data-id="' + c.id + '">Log a note</button>' +
+        (s.status !== 'paid' ? '<button type="button" class="btn btn-secondary btn-sm" data-act="penalty" data-id="' + c.id + '">Add penalty</button>' : '') +
         '<button type="button" class="btn btn-secondary btn-sm" data-act="edit" data-id="' + c.id + '">Edit</button>' +
         '<button type="button" class="btn btn-secondary btn-sm" data-act="archive" data-id="' + c.id + '">' + (c.archived ? 'Unarchive' : 'Archive') + '</button>' +
       '</div>' +
@@ -386,6 +387,19 @@
     });
   }
 
+  function openPenalty(c) {
+    var s = Plan.summarize(c, today());
+    openDialog('Add penalty — ' + c.name, [
+      { pair: [
+        { name: 'date', label: 'Date', type: 'date', value: today() },
+        { name: 'amount', label: 'Amount (₱)', value: String(Plan.PENALTY_PER_WEEK), inputmode: 'decimal' },
+      ] },
+      { name: 'note', label: 'Reason (optional)', placeholder: s.status === 'late' ? 'e.g. ' + s.daysLate + ' days late' : 'e.g. 1 week late' },
+    ], 'Add penalty', function (v) {
+      return sendOp({ type: 'addPenalty', customerId: c.id, date: v.date, amount: v.amount, note: v.note });
+    });
+  }
+
   function openNote(c) {
     openDialog('Log a note — ' + c.name, [
       { name: 'date', label: 'Date', type: 'date', value: today() },
@@ -428,6 +442,7 @@
     try {
       if (act === 'pay') openPayment(c);
       else if (act === 'note') openNote(c);
+      else if (act === 'penalty') openPenalty(c);
       else if (act === 'edit') {
         openDialog('Edit — ' + c.name, customerFields(c), 'Save changes', function (v) {
           return sendOp({ type: 'editCustomer', customerId: c.id, customer: v });
@@ -439,6 +454,10 @@
         var p = (c.payments || []).find(function (x) { return x.id === btn.dataset.sub; });
         if (!p || !confirm('Remove the ' + peso(p.amount) + ' payment on ' + fmtDate(p.date) + ' from ' + c.name + '?')) return;
         await sendOp({ type: 'deletePayment', customerId: c.id, paymentId: p.id });
+      } else if (act === 'del-pen') {
+        var pen = (c.penalties || []).find(function (x) { return x.id === btn.dataset.sub; });
+        if (!pen || !confirm('Remove the ' + peso(pen.amount) + ' penalty from ' + fmtDate(pen.date) + ' for ' + c.name + '?')) return;
+        await sendOp({ type: 'deletePenalty', customerId: c.id, penaltyId: pen.id });
       } else if (act === 'del-note') {
         if (!confirm('Remove this note?')) return;
         await sendOp({ type: 'deleteNote', customerId: c.id, noteId: btn.dataset.sub });

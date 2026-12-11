@@ -5,7 +5,7 @@
  *   POST /api/installments/auth   → check the password
  *   GET  /api/installments/ledger → every customer, plan, payment and note
  *   POST /api/installments/op     → one change: { type, ... } (see applyOp), returns the new ledger
- *   GET  /api/installments/events?after=<seq> → payments / notes added or payments removed since then (the lab's must-acknowledge popup)
+ *   GET  /api/installments/events?after=<seq> → payments / notes / penalties added or removed since then (the lab's must-acknowledge popup)
  *
  * Changes are sent one at a time and applied to the latest saved copy, so two people saving at once never overwrite each other.
  * Env: INSTALLMENTS_PASSWORD. Optional INSTALLMENTS_DATA_DIR.
@@ -189,11 +189,12 @@ function applyOp(ledger, op, by) {
   const now = new Date().toISOString();
   const type = String(op && op.type || '');
   if (type === 'addCustomer') {
-    const c = Object.assign({ id: newId(), createdAt: now, archived: false, payments: [], notes: [] }, cleanCustomerFields(op.customer || {}));
+    const c = Object.assign({ id: newId(), createdAt: now, archived: false, payments: [], notes: [], penalties: [] }, cleanCustomerFields(op.customer || {}));
     ledger.customers.push(c);
     return;
   }
   const c = findCustomer(ledger, String(op.customerId || ''));
+  if (!Array.isArray(c.penalties)) c.penalties = [];
   if (type === 'editCustomer') {
     Object.assign(c, cleanCustomerFields(op.customer || {}));
   } else if (type === 'addPayment') {
@@ -220,6 +221,23 @@ function applyOp(ledger, op, by) {
     c.notes.push(n);
     c.notes.sort((a, b) => a.date.localeCompare(b.date));
     return { type: 'note', customer: c, date: n.date, text };
+  } else if (type === 'addPenalty') {
+    const p = {
+      id: newId(),
+      date: cleanDate(op.date, true),
+      amount: cleanMoney(op.amount, { required: true }),
+      note: cleanText(op.note, 300),
+      by,
+      at: now,
+    };
+    c.penalties.push(p);
+    c.penalties.sort((a, b) => a.date.localeCompare(b.date));
+    return { type: 'penalty', customer: c, date: p.date, amount: p.amount, text: p.note };
+  } else if (type === 'deletePenalty') {
+    const gone = c.penalties.find((p) => p.id === op.penaltyId);
+    if (!gone) throw new Error('That penalty was already removed.');
+    c.penalties = c.penalties.filter((p) => p.id !== op.penaltyId);
+    return { type: 'penaltyRemoved', customer: c, date: gone.date, amount: gone.amount, text: gone.note };
   } else if (type === 'deleteNote') {
     c.notes = c.notes.filter((n) => n.id !== op.noteId);
   } else if (type === 'archive') {
@@ -248,6 +266,7 @@ function recordEvent(ledger, ev, by) {
     text: ev.text || '',
     total: c.total,
     paid: s.paid,
+    penaltiesAdded: s.penaltiesAdded,
     remaining: s.remaining,
     overdue: s.overdue,
     penalty: s.penalty,

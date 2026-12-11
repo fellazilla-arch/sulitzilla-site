@@ -67,11 +67,13 @@
     var down = Number(c.down) || 0;
     var payments = Array.isArray(c.payments) ? c.payments : [];
     var paid = round2(payments.reduce(function (s, p) { return s + (Number(p.amount) || 0); }, 0));
-    var remaining = Math.max(0, round2(total - down - paid));
+    var penaltiesAdded = round2((Array.isArray(c.penalties) ? c.penalties : []).reduce(function (s, p) { return s + (Number(p.amount) || 0); }, 0));
+    var remaining = Math.max(0, round2(total - down - paid + penaltiesAdded));
     var lastPayment = payments.length ? payments[payments.length - 1] : null;
     var sched = schedule(c);
     var res = {
       paid: paid,
+      penaltiesAdded: penaltiesAdded,
       remaining: remaining,
       schedule: sched,
       dueSoFar: 0,
