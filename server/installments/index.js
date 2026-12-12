@@ -311,6 +311,24 @@ function createRouter() {
     res.json(publicLedger(ledger));
   });
 
+  /** Upcoming due dates of every open plan (not archived, not paid off), for the lab's Trello reminder cards. */
+  router.get('/due-dates', requireStaff, (req, res) => {
+    const today = Plan.phToday();
+    const customers = [];
+    for (const c of readLedger().customers || []) {
+      if (c.archived) continue;
+      const s = Plan.summarize(c, today);
+      if (!(s.remaining > 0)) continue;
+      const sched = Plan.schedule(c);
+      const upcoming = sched
+        .map((d, i) => ({ date: d.date, amount: d.amount, number: i + 1 }))
+        .filter((d) => d.date >= today);
+      if (!upcoming.length) continue;
+      customers.push({ id: c.id, name: c.name, item: c.item || '', reminder: c.reminder || '', count: sched.length, upcoming });
+    }
+    res.json({ today, customers });
+  });
+
   router.get('/events', requireStaff, (req, res) => {
     const ledger = readLedger();
     const after = Math.max(0, Math.floor(Number(req.query.after) || 0));
