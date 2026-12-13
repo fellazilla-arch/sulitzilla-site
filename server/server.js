@@ -495,6 +495,13 @@ app.use('/installments', function (req, res, next) {
   next();
 });
 
+// Staff Amazon cart list (/amazon/): the lab's low-stock Amazon products and how many to add to the cart.
+app.use('/api/amazon-cart', require('./amazon-cart').createRouter());
+app.use('/amazon', function (req, res, next) {
+  res.setHeader('X-Robots-Tag', 'noindex, nofollow');
+  next();
+});
+
 // Installment prices now live on the main price list; old shared links still point here.
 app.use('/installment', function (req, res) {
   res.redirect(301, '/');
