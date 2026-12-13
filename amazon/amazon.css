@@ -32,3 +32,5 @@
   .amz-row { flex-wrap: wrap; }
   .amz-actions { width: 100%; padding-left: 72px; }
 }
+.amz-undo { background: #fff; color: #0f172a; border: 1px solid var(--border); }
+.amz-undo:hover { background: #f8fafc; }

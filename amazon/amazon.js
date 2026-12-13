@@ -142,9 +142,11 @@
       status = '<div class="amz-done">✓ ' + esc(m.by) + ' added ' + m.qty + ' to the cart · ' + esc(shortWhen(m.at)) +
         (more ? ' — <b>add ' + more + ' more</b>' : ' — waiting for Dru to order') + '</div>';
     }
-    var addBtn = !m || more
+    // Undo shows on every ticked row, even when more still need adding, so a mistaken tick can be taken back.
+    var addBtn = (!m || more
       ? '<button type="button" class="btn btn-primary btn-sm" data-mark="' + esc(r.key) + '">Added to cart</button>'
-      : '<button type="button" class="btn btn-ghost btn-sm" data-undo="' + esc(r.key) + '">Undo</button>';
+      : '') +
+      (m ? '<button type="button" class="btn btn-sm amz-undo" data-undo="' + esc(r.key) + '">Undo</button>' : '');
     var open = r.url
       ? '<a class="btn btn-secondary btn-sm" href="' + esc(r.url) + '" target="_blank" rel="noopener noreferrer">Open on Amazon</a>'
       : '<span class="muted small">No Amazon link yet — ask Dru</span>';
