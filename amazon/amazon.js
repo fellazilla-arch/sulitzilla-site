@@ -113,7 +113,6 @@
   });
 
   $('lockBtn').addEventListener('click', lock);
-  $('refreshBtn').addEventListener('click', function () { load(); });
 
   // ---------- list ----------
   async function load() {
@@ -180,7 +179,7 @@
   }
 
   function render() {
-    $('updatedNote').textContent = updatedAt ? 'List from the lab, updated ' + shortWhen(updatedAt) : 'The lab hasn\'t sent a list yet.';
+    $('updatedNote').textContent = updatedAt ? 'Updates by itself. Last update from the lab: ' + shortWhen(updatedAt) : 'The lab hasn\'t sent a list yet.';
     // Left column: Philippines address (plus never-bought items, which try the Philippines first). Right column: Kango (USA).
     var left = groupHtml(GROUPS[0]) + groupHtml(GROUPS[2]);
     var right = groupHtml(GROUPS[1]);
