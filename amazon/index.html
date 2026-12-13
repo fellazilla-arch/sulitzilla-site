@@ -9,8 +9,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/pay-link/pay-link.css?v=20261213120000">
-  <link rel="stylesheet" href="/amazon/amazon.css?v=20261213120000">
+  <link rel="stylesheet" href="/pay-link/pay-link.css?v=20261213140000">
+  <link rel="stylesheet" href="/amazon/amazon.css?v=20261213140000">
 </head>
 <body>
   <header class="topbar">
@@ -57,21 +57,14 @@
           </div>
           <button type="button" class="btn btn-secondary btn-sm" id="refreshBtn">Refresh</button>
         </div>
-        <ol class="amz-steps">
-          <li>Open the product with <b>Open on Amazon</b>.</li>
-          <li>Check the <b>Deliver to</b> address at the top of Amazon. Each group below says which address to pick. Change it <b>before</b> adding, or the item may not add.</li>
-          <li>Add the number shown in <b>Add</b> to the cart. Pick the same size, flavour or colour shown under the name.</li>
-          <li>Press <b>Added to cart</b> so Dru knows it's ready to order.</li>
-        </ol>
-        <p class="muted small">If an item is sold out, won't ship to that address, or the price looks very different from the usual price, don't add it — tell Dru.</p>
       </section>
 
       <p class="error-msg" id="listError" hidden></p>
-      <div id="groups"></div>
+      <div id="groups" class="amz-cols"></div>
     </div>
   </main>
 
   <!-- Bump ?v= on every change to these files so browsers load the new version. -->
-  <script src="/amazon/amazon.js?v=20261213120000" defer></script>
+  <script src="/amazon/amazon.js?v=20261213140000" defer></script>
 </body>
 </html>

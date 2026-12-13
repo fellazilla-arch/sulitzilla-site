@@ -44,13 +44,6 @@
     return d.toLocaleString('en-US', { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
   }
 
-  function lowDays(iso) {
-    var t = Date.parse(iso || '');
-    if (!t) return '';
-    var days = Math.floor((Date.now() - t) / 86400000);
-    return days < 1 ? 'Low today' : 'Low ' + days + (days === 1 ? ' day' : ' days');
-  }
-
   function showError(el, msg) {
     el.textContent = msg || '';
     el.hidden = !msg;
@@ -155,34 +148,42 @@
     var open = r.url
       ? '<a class="btn btn-secondary btn-sm" href="' + esc(r.url) + '" target="_blank" rel="noopener noreferrer">Open on Amazon</a>'
       : '<span class="muted small">No Amazon link yet — ask Dru</span>';
-    var meta = [r.avgUsd ? 'Usual price $' + Math.round(r.avgUsd) : '', lowDays(r.lowSince), 'In stock ' + r.stock + ' of ' + r.target]
-      .filter(Boolean).map(esc).join(' · ');
+    var left = m ? more : r.qty;
     return '<div class="amz-row' + (m && !more ? ' amz-row-done' : '') + '">' +
-      '<div class="amz-qty"><span>Add</span><b>' + (m && more ? more : r.qty) + '</b></div>' +
+      '<div class="amz-qty amz-qty-' + Math.min(left || 0, 4) + '"><span>Add</span><b>' + (left || r.qty) + '</b></div>' +
       '<div class="amz-info">' +
         '<div class="amz-name">' + esc(r.name) + '</div>' +
         (r.pills && r.pills.length ? '<div class="amz-pills">' + r.pills.map(pillHtml).join('') + '</div>' : '') +
-        '<div class="muted small">' + meta + '</div>' +
         status +
       '</div>' +
       '<div class="amz-actions">' + open + addBtn + '</div>' +
     '</div>';
   }
 
+  /** Still to add: what the lab asks for, minus what staff already put in the cart. */
+  function toAdd(r) {
+    return r.mark ? Math.max(0, r.qty - r.mark.qty) : r.qty;
+  }
+
+  function groupHtml(g) {
+    var list = rows.filter(function (r) { return (r.shipTo || '') === g.ship; })
+      .sort(function (a, b) { return toAdd(b) - toAdd(a); });
+    if (!list.length) return '';
+    var todo = list.filter(function (r) { return toAdd(r) > 0; }).length;
+    return '<section class="card amz-group">' +
+      '<div class="amz-group-head"><h2>' + g.title + '</h2><span class="amz-count">' + todo + ' to add</span></div>' +
+      '<p class="amz-ship-note">' + g.how + '</p>' +
+      list.map(rowHtml).join('') +
+    '</section>';
+  }
+
   function render() {
     $('updatedNote').textContent = updatedAt ? 'List from the lab, updated ' + shortWhen(updatedAt) : 'The lab hasn\'t sent a list yet.';
-    var html = '';
-    GROUPS.forEach(function (g) {
-      var list = rows.filter(function (r) { return (r.shipTo || '') === g.ship; });
-      if (!list.length) return;
-      var todo = list.filter(function (r) { return !r.mark || r.qty > r.mark.qty; }).length;
-      html += '<section class="card amz-group">' +
-        '<div class="amz-group-head"><h2>' + g.title + '</h2><span class="amz-count">' + todo + ' to add</span></div>' +
-        '<p class="amz-ship-note">' + g.how + '</p>' +
-        list.map(rowHtml).join('') +
-      '</section>';
-    });
-    $('groups').innerHTML = html || '<section class="card"><p class="muted">Nothing to add right now. 🎉</p></section>';
+    // Left column: Philippines address (plus never-bought items, which try the Philippines first). Right column: Kango (USA).
+    var left = groupHtml(GROUPS[0]) + groupHtml(GROUPS[2]);
+    var right = groupHtml(GROUPS[1]);
+    var html = left || right ? '<div class="amz-col">' + left + '</div><div class="amz-col">' + right + '</div>' : '';
+    $('groups').innerHTML = html || '<section class="card amz-empty"><p class="muted">Nothing to add right now. 🎉</p></section>';
   }
 
   $('groups').addEventListener('click', async function (e) {
