@@ -408,3 +408,16 @@ img { max-width: 100%; display: block; }
   .cabinet { grid-template-columns: 1fr 1fr; }
   .hero { padding-top: 68px; }
 }
+
+/* Authenticity line, pre-order section and size buttons */
+.promise { margin: 20px 0 0; max-width: 56ch; color: var(--muted); }
+.promise strong { color: var(--ink); font-weight: 600; }
+.cabinet[hidden], .preorder[hidden] { display: none; }
+.preorder { margin-top: 34px; }
+.preorder__title { margin: 0; font-family: var(--serif); font-size: 2rem; font-weight: 520; letter-spacing: -0.02em; line-height: 1.1; }
+.preorder__lead { margin: 8px 0 18px; color: var(--muted); }
+.badge--pre { background: #8a5a14; color: #fff8ec; }
+.sizes { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px; }
+.sizes button { border: 1px solid var(--line); background: transparent; color: var(--ink); border-radius: 999px; padding: 7px 14px; font: inherit; font-size: 0.86rem; cursor: pointer; }
+.sizes button[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: #f6f1ea; }
+.sizes button:focus-visible { outline: 2px solid var(--brass); outline-offset: 3px; }
